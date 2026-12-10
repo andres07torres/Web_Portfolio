@@ -48,6 +48,26 @@
     padding:.28rem .75rem; cursor:pointer; transition:.15s;
 }
 .m-cat-btn:hover,.m-cat-btn.active { border-color:#00d4ff; color:#00d4ff; }
+.m-select-all-btn {
+    background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.35);
+    border-radius:20px; color:#00d4ff; font-size:.74rem; font-weight:500;
+    padding:.24rem .75rem; cursor:pointer; transition:.15s;
+    display:inline-flex; align-items:center;
+}
+.m-select-all-btn:hover, .m-select-all-btn.active {
+    background:rgba(0,212,255,.2); border-color:#00d4ff; color:#fff;
+}
+.m-selected-bar {
+    display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+    background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.25);
+    border-radius:8px; padding:.45rem .8rem; margin-top:.65rem;
+    color:#00d4ff; font-size:.82rem; font-weight:600;
+}
+.m-selected-bar button {
+    background:none; border:none; color:rgba(255,255,255,.6);
+    font-size:.75rem; cursor:pointer; padding:0;
+}
+.m-selected-bar button:hover { color:#ff4d6d; }
 .m-icon-grid {
     display:grid;
     grid-template-columns:repeat(auto-fill,minmax(42px,1fr));
@@ -222,7 +242,12 @@
 
       {# Picker #}
       <div id="habPickerWrap">
-        <label class="form-label mb-1" style="font-size:.82rem;">Ícono <span class="text-accent">*</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label mb-0" style="font-size:.82rem;">Ícono <span class="text-accent">*</span></label>
+          <button type="button" id="habSelectAllBtn" class="m-select-all-btn" onclick="toggleSelectAllHabIcons()">
+            <i class="bi bi-check2-all me-1"></i>Seleccionar todas
+          </button>
+        </div>
         <input type="text" class="m-picker-search" id="habSearch" placeholder="🔍  Buscar ícono..." oninput="filterHabIcons()">
         <div class="m-cat-row" id="habCats">
           <button class="m-cat-btn active" onclick="filterHabCat('todos',this)" type="button">Todos</button>
@@ -235,6 +260,15 @@
           <button class="m-cat-btn" onclick="filterHabCat('general',this)" type="button">General</button>
         </div>
         <div class="m-icon-grid" id="habIconGrid"></div>
+        <div id="habMultiPreview" class="m-selected-bar" style="display:none;">
+          <span class="d-inline-flex align-items-center gap-2">
+            <i id="habMultiPreviewIcon" class="bi bi-check2-all"></i>
+            <span id="habMultiPreviewText"></span>
+          </span>
+          <button type="button" onclick="clearHabSelection()">
+            <i class="bi bi-x-lg me-1"></i>Limpiar
+          </button>
+        </div>
       </div>
 
       <div class="mt-3">
@@ -394,10 +428,23 @@ const HAB_ICONS = [
     { class:'bi bi-lightning-charge-fill',          label:'Performance',  cat:'general' },
 ];
 
-let habSelectedIcon = '';
-let habCurrentCat   = 'todos';
+let habSelectedIcon  = '';
+let habSelectedIcons = [];
+let habCurrentCat    = 'todos';
 const AJAX_URL = '{% url "dashboard_habilidad_nueva_ajax" %}';
 const CSRF     = '{{ csrf_token }}';
+
+function isHabEditMode() {
+    return Boolean(document.getElementById('habPk').value);
+}
+
+function getFilteredHabIcons() {
+    const q = (document.getElementById('habSearch')?.value || '').toLowerCase();
+    return HAB_ICONS.filter(i =>
+        (habCurrentCat === 'todos' || i.cat === habCurrentCat) &&
+        (!q || i.label.toLowerCase().includes(q))
+    );
+}
 
 // ── Abrir / cerrar modal ─────────────────────────────────────
 function openHabModal() {
@@ -407,13 +454,16 @@ function openHabModal() {
     document.getElementById('habOrden').value  = '0';
     document.getElementById('habModalTitle').textContent = 'Nueva Habilidad';
     habSelectedIcon = '';
+    habSelectedIcons = [];
     document.getElementById('habPreview').style.display = 'none';
     document.getElementById('habPickerWrap').style.display = '';
+    document.getElementById('habSelectAllBtn').style.display = 'inline-flex';
     document.getElementById('habError').style.display = 'none';
     document.getElementById('habSearch').value = '';
     habCurrentCat = 'todos';
     document.querySelectorAll('.m-cat-btn').forEach(b => b.classList.toggle('active', b.textContent === 'Todos'));
     renderHabIcons(HAB_ICONS);
+    updateHabMultiUI();
     document.getElementById('habModalOverlay').classList.add('open');
     setTimeout(() => document.getElementById('habSearch').focus(), 100);
 }
@@ -432,6 +482,9 @@ function prepareHabEdit(btn) {
     document.getElementById('habModalTitle').textContent = 'Editar Habilidad';
     document.getElementById('habPk').value = pk;
     document.getElementById('habOrden').value = orden;
+    document.getElementById('habSelectAllBtn').style.display = 'none';
+    document.getElementById('habMultiPreview').style.display = 'none';
+    document.getElementById('habSubmitBtn').innerHTML = 'Guardar';
     
     // El picker de habilidades pre-selecciona el icono y el nombre
     if (icono) {
@@ -448,23 +501,28 @@ function renderHabIcons(list) {
     const g = document.getElementById('habIconGrid');
     if (!list.length) {
         g.innerHTML = '<div style="text-align:center;color:rgba(255,255,255,.25);padding:1.5rem;font-size:.82rem;">Sin resultados</div>';
+        updateSelectAllBtnState();
         return;
     }
-    g.innerHTML = list.map(i => `
-        <div class="m-icon-item ${habSelectedIcon === i.class ? 'selected' : ''}"
-             onclick="selectHabIcon('${i.class}','${i.label}')"
+    const editMode = isHabEditMode();
+    g.innerHTML = list.map(i => {
+        const isSelected = editMode
+            ? habSelectedIcon === i.class
+            : habSelectedIcons.some(s => s.label === i.label);
+        const safeCls = i.class.replace(/'/g, "\\'");
+        const safeLbl = i.label.replace(/'/g, "\\'");
+        return `
+        <div class="m-icon-item ${isSelected ? 'selected' : ''}"
+             onclick="selectHabIcon('${safeCls}','${safeLbl}')"
              title="${i.label}">
             <i class="${i.class}"></i>
-        </div>`).join('');
+        </div>`;
+    }).join('');
+    updateSelectAllBtnState();
 }
 
 function filterHabIcons() {
-    const q = document.getElementById('habSearch').value.toLowerCase();
-    const filtered = HAB_ICONS.filter(i =>
-        (habCurrentCat === 'todos' || i.cat === habCurrentCat) &&
-        (!q || i.label.toLowerCase().includes(q))
-    );
-    renderHabIcons(filtered);
+    renderHabIcons(getFilteredHabIcons());
 }
 
 function filterHabCat(cat, btn) {
@@ -475,14 +533,91 @@ function filterHabCat(cat, btn) {
 }
 
 function selectHabIcon(cls, label) {
-    habSelectedIcon = cls;
-    document.getElementById('habIcono').value  = cls;
-    document.getElementById('habNombre').value = label;
-    document.getElementById('habPreviewIcon').className  = cls;
-    document.getElementById('habPreviewLabel').textContent = label;
-    document.getElementById('habPreview').style.display  = '';
-    document.getElementById('habPickerWrap').style.display = 'none';
     document.getElementById('habError').style.display = 'none';
+
+    if (isHabEditMode()) {
+        habSelectedIcon = cls;
+        document.getElementById('habIcono').value  = cls;
+        document.getElementById('habNombre').value = label;
+        document.getElementById('habPreviewIcon').className  = cls;
+        document.getElementById('habPreviewLabel').textContent = label;
+        document.getElementById('habPreview').style.display  = '';
+        document.getElementById('habPickerWrap').style.display = 'none';
+        return;
+    }
+
+    const idx = habSelectedIcons.findIndex(s => s.label === label);
+    if (idx >= 0) {
+        habSelectedIcons.splice(idx, 1);
+    } else {
+        habSelectedIcons.push({ class: cls, label: label });
+    }
+    renderHabIcons(getFilteredHabIcons());
+    updateHabMultiUI();
+}
+
+function toggleSelectAllHabIcons() {
+    const visible = getFilteredHabIcons();
+    if (!visible.length) return;
+
+    const allVisibleSelected = visible.every(v => habSelectedIcons.some(s => s.label === v.label));
+    if (allVisibleSelected) {
+        const visibleLabels = new Set(visible.map(v => v.label));
+        habSelectedIcons = habSelectedIcons.filter(s => !visibleLabels.has(s.label));
+    } else {
+        const existingLabels = new Set(habSelectedIcons.map(s => s.label));
+        visible.forEach(v => {
+            if (!existingLabels.has(v.label)) {
+                habSelectedIcons.push({ class: v.class, label: v.label });
+                existingLabels.add(v.label);
+            }
+        });
+    }
+    document.getElementById('habError').style.display = 'none';
+    renderHabIcons(visible);
+    updateHabMultiUI();
+}
+
+function clearHabSelection() {
+    habSelectedIcons = [];
+    renderHabIcons(getFilteredHabIcons());
+    updateHabMultiUI();
+}
+
+function updateSelectAllBtnState() {
+    const btn = document.getElementById('habSelectAllBtn');
+    if (!btn || isHabEditMode()) return;
+    const visible = getFilteredHabIcons();
+    const allSelected = visible.length > 0 && visible.every(v => habSelectedIcons.some(s => s.label === v.label));
+    btn.classList.toggle('active', allSelected);
+    btn.innerHTML = allSelected
+        ? '<i class="bi bi-x-circle me-1"></i>Deseleccionar todas'
+        : '<i class="bi bi-check2-all me-1"></i>Seleccionar todas';
+}
+
+function updateHabMultiUI() {
+    if (isHabEditMode()) return;
+    const bar = document.getElementById('habMultiPreview');
+    const iconEl = document.getElementById('habMultiPreviewIcon');
+    const textEl = document.getElementById('habMultiPreviewText');
+    const submitBtn = document.getElementById('habSubmitBtn');
+    const count = habSelectedIcons.length;
+
+    if (count === 0) {
+        bar.style.display = 'none';
+        submitBtn.innerHTML = 'Guardar';
+    } else if (count === 1) {
+        bar.style.display = 'flex';
+        iconEl.className = habSelectedIcons[0].class;
+        textEl.textContent = habSelectedIcons[0].label;
+        submitBtn.innerHTML = 'Guardar';
+    } else {
+        bar.style.display = 'flex';
+        iconEl.className = 'bi bi-check2-all';
+        textEl.textContent = `${count} tecnologías seleccionadas`;
+        submitBtn.innerHTML = `Guardar (${count})`;
+    }
+    updateSelectAllBtnState();
 }
 
 function clearHabIcon() {
@@ -491,45 +626,83 @@ function clearHabIcon() {
     document.getElementById('habNombre').value = '';
     document.getElementById('habPreview').style.display = 'none';
     document.getElementById('habPickerWrap').style.display = '';
-    renderHabIcons(HAB_ICONS);
+    renderHabIcons(getFilteredHabIcons());
 }
 
 // ── Enviar AJAX ──────────────────────────────────────────────
 async function submitHab(e) {
     e.preventDefault();
-    const icono  = document.getElementById('habIcono').value;
-    const nombre = document.getElementById('habNombre').value;
     const orden  = document.getElementById('habOrden').value;
     const pk     = document.getElementById('habPk').value;
     const errEl  = document.getElementById('habError');
+    const editMode = Boolean(pk);
 
-    if (!icono) {
-        errEl.textContent = 'Selecciona un ícono primero.';
-        errEl.style.display = 'block';
-        return;
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', CSRF);
+    fd.append('orden', orden);
+
+    if (editMode) {
+        const icono  = document.getElementById('habIcono').value;
+        const nombre = document.getElementById('habNombre').value;
+        if (!icono) {
+            errEl.textContent = 'Selecciona un ícono primero.';
+            errEl.style.display = 'block';
+            return;
+        }
+        fd.append('nombre', nombre);
+        fd.append('icono_class', icono);
+        fd.append('pk', pk);
+    } else {
+        if (!habSelectedIcons.length) {
+            errEl.textContent = 'Selecciona al menos una tecnología.';
+            errEl.style.display = 'block';
+            return;
+        }
+        if (habSelectedIcons.length === 1) {
+            fd.append('nombre', habSelectedIcons[0].label);
+            fd.append('icono_class', habSelectedIcons[0].class);
+        } else {
+            const payload = habSelectedIcons.map(s => ({ nombre: s.label, icono_class: s.class }));
+            fd.append('habilidades_json', JSON.stringify(payload));
+        }
     }
 
     const btn = document.getElementById('habSubmitBtn');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Guardando...';
 
-    const fd = new FormData();
-    fd.append('csrfmiddlewaretoken', CSRF);
-    fd.append('nombre', nombre);
-    fd.append('icono_class', icono);
-    fd.append('orden', orden);
-    if (pk) fd.append('pk', pk);
-
     try {
         const res  = await fetch(AJAX_URL, { method:'POST', body:fd });
         const data = await res.json();
 
         if (data.success) {
-            Toast.fire({
-                icon: 'success', title: `✓ Habilidad ${data.accion} correctamente`
-            });
-            insertOrUpdateCard(data);
+            if (data.bulk) {
+                const creadas = data.creadas || [];
+                const omitidas = data.omitidas || 0;
+                creadas.forEach(item => insertOrUpdateCard(item));
+
+                if (creadas.length > 0) {
+                    const extra = omitidas > 0 ? ` (${omitidas} ya existían)` : '';
+                    Toast.fire({
+                        icon: 'success',
+                        title: `✓ ${creadas.length} habilidades creadas${extra}`
+                    });
+                } else {
+                    Toast.fire({
+                        icon: 'info',
+                        title: 'Todas las tecnologías seleccionadas ya estaban registradas'
+                    });
+                }
+            } else {
+                Toast.fire({
+                    icon: 'success', title: `✓ Habilidad ${data.accion} correctamente`
+                });
+                insertOrUpdateCard(data);
+            }
             closeHabModal();
+        } else {
+            errEl.textContent = data.error || 'No se pudo guardar.';
+            errEl.style.display = 'block';
         }
 
     } catch(err) {
@@ -537,7 +710,9 @@ async function submitHab(e) {
         errEl.style.display = 'block';
     } finally {
         btn.disabled = false;
-        btn.innerHTML = 'Guardar';
+        btn.innerHTML = (!editMode && habSelectedIcons.length > 1)
+            ? `Guardar (${habSelectedIcons.length})`
+            : 'Guardar';
     }
 }
 

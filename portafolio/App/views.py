@@ -295,9 +295,64 @@ def dashboard_habilidad_eliminar(request, pk):
 
 @admin_required
 def dashboard_habilidad_ajax(request, pk=None):
-    """Crea o edita una habilidad vía AJAX (POST) y retorna JSON."""
+    """Crea o edita una o varias habilidades vía AJAX (POST) y retorna JSON."""
     if request.method != 'POST':
         return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
+
+    from django.urls import reverse
+
+    # Creación masiva (múltiples tecnologías seleccionadas)
+    habilidades_json = request.POST.get('habilidades_json')
+    if habilidades_json and not (pk or request.POST.get('pk')):
+        try:
+            items = json.loads(habilidades_json)
+            if not isinstance(items, list) or not items:
+                return JsonResponse({'success': False, 'error': 'Selecciona al menos una tecnología.'})
+        except (ValueError, TypeError):
+            return JsonResponse({'success': False, 'error': 'Datos inválidos.'})
+
+        try:
+            orden_base = int(request.POST.get('orden', 0) or 0)
+        except (ValueError, TypeError):
+            orden_base = 0
+
+        existentes = set(
+            n.strip().lower() for n in Habilidad.objects.values_list('nombre', flat=True)
+        )
+        creadas = []
+        omitidas = 0
+
+        for item in items:
+            nombre = str(item.get('nombre', '')).strip()[:50]
+            icono_class = str(item.get('icono_class', '')).strip()[:100]
+            if not nombre or not icono_class:
+                continue
+            clave = nombre.lower()
+            if clave in existentes:
+                omitidas += 1
+                continue
+
+            obj = Habilidad.objects.create(
+                nombre=nombre,
+                icono_class=icono_class,
+                orden=orden_base + len(creadas),
+            )
+            existentes.add(clave)
+            creadas.append({
+                'pk':          obj.pk,
+                'nombre':      obj.nombre,
+                'icono_class': obj.icono_class,
+                'orden':       obj.orden,
+                'edit_url':    reverse('dashboard_habilidad_editar', args=[obj.pk]),
+                'delete_url':  reverse('dashboard_habilidad_eliminar', args=[obj.pk]),
+            })
+
+        return JsonResponse({
+            'success':  True,
+            'bulk':     True,
+            'creadas':  creadas,
+            'omitidas': omitidas,
+        })
 
     pk = pk or request.POST.get('pk')
     obj = get_object_or_404(Habilidad, pk=pk) if pk else None
@@ -305,7 +360,6 @@ def dashboard_habilidad_ajax(request, pk=None):
     
     if form.is_valid():
         obj = form.save()
-        from django.urls import reverse
         return JsonResponse({
             'success':     True,
             'accion':      'actualizada' if pk else 'creada',
