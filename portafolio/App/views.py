@@ -87,6 +87,7 @@ STACK_CATEGORIAS = [
             'angular', 'next.js', 'node.js', 'express', 'bootstrap',
             'tailwind', 'spring', 'laravel', 'tensorflow', 'pytorch',
             'pandas', 'numpy', 'scipy', 'xarray', 'sqlalchemy',
+            'android', 'jetpack compose',
         },
     },
     {
@@ -105,7 +106,7 @@ STACK_CATEGORIAS = [
         'nombres': {
             'aws', 'azure', 'google cloud', 'kubernetes', 'ansible',
             'terraform', 'heroku', 'digitalocean', 'circleci', 'render',
-            'devops', 'docker', 'nginx', 'linux',
+            'devops', 'docker', 'nginx', 'apache', 'linux',
         },
     },
     {
@@ -123,7 +124,7 @@ STACK_CATEGORIAS = [
         'icono': 'bi bi-tools',
         'nombres': {
             'git', 'github', 'gitlab', 'vs code', 'vim', 'figma', 'vite',
-            'jira', 'rest apis', 'n8n', 'cli',
+            'jira', 'rest apis', 'n8n', 'cli', 'telegram',
         },
     },
     {
