@@ -41,30 +41,56 @@
             <div class="col-lg-4">
                 <div class="mb-3">
                     <label class="form-label">Foto de Perfil</label>
-                    {% if object and object.foto_url_valida %}
-                        <div class="mb-3 text-center p-3 rounded-3" style="background:rgba(0,212,255,0.04);border:1px solid rgba(0,212,255,0.12);">
-                            <img src="{{ object.foto_url_valida }}" alt="Foto actual" style="width:100%;max-width:150px;border-radius:12px;border:1px solid rgba(0,212,255,0.3);margin-bottom:.75rem;">
-                            <div class="footer-text mb-2" style="font-size:.75rem;">Foto actual</div>
-                            <button type="button" class="btn-danger-ghost" style="font-size:.78rem;padding:.35rem .85rem;cursor:pointer;"
-                                onclick="confirmarEliminarFoto()">
-                                <i class="bi bi-trash me-1"></i> Eliminar foto
-                            </button>
+                    <div id="fotoCard" class="mb-2 text-center p-3 rounded-3"
+                         style="background:{% if object and object.foto_url_valida %}rgba(0,212,255,0.04){% else %}rgba(255,255,255,0.02){% endif %};border:1px solid {% if object and object.foto_url_valida %}rgba(0,212,255,0.18){% else %}rgba(255,255,255,0.1){% endif %};">
+                        <div style="position:relative;display:inline-block;cursor:pointer;" onclick="document.getElementById('fotoInput').click()" title="Haz clic para cambiar la imagen">
+                            {% if object and object.foto_url_valida %}
+                                <img id="fotoActualImg"
+                                     src="{{ object.foto_url_valida }}"
+                                     data-original-src="{{ object.foto_url_valida }}"
+                                     data-original-label="Foto actual"
+                                     alt="Foto actual"
+                                     style="width:150px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(0,212,255,0.3);margin-bottom:.75rem;">
+                            {% else %}
+                                <img id="fotoActualImg"
+                                     src="{% static 'img/foto.jpg' %}"
+                                     data-original-src="{% static 'img/foto.jpg' %}"
+                                     data-original-label="Foto por defecto (estática)"
+                                     alt="Foto por defecto"
+                                     style="width:150px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,0.15);margin-bottom:.75rem;">
+                            {% endif %}
                         </div>
-                    {% else %}
-                        <div class="mb-3 text-center p-3 rounded-3" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);">
-                            <img src="{% static 'img/foto.jpg' %}" alt="Foto por defecto" style="width:100%;max-width:150px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);margin-bottom:.75rem;opacity:0.75;">
-                            <div class="footer-text mb-2" style="font-size:.75rem;color:rgba(255,255,255,0.5);">Foto por defecto (estática)</div>
-                        </div>
-                    {% endif %}
-                    <input type="hidden" name="eliminar_foto" id="eliminarFotoInput" value="0">
-                    <input type="file" name="foto" class="form-control" accept="image/*" id="fotoInput">
-                    <div class="footer-text mt-1" style="font-size:.75rem;">PNG, JPG o WEBP. Máx 5MB.</div>
-                </div>
 
-                <!-- Preview -->
-                <div id="previewContainer" style="display:none;" class="text-center mt-2">
-                    <img id="fotoPreview" style="width:100%;max-width:160px;border-radius:12px;border:1px solid rgba(0,212,255,0.3);" alt="Vista previa">
-                    <div class="footer-text mt-1" style="font-size:.75rem;">Vista previa</div>
+                        <div id="fotoStatusLabel" class="footer-text mb-2" style="font-size:.75rem;color:rgba(255,255,255,0.6);">
+                            {% if object and object.foto_url_valida %}Foto actual{% else %}Foto por defecto (estática){% endif %}
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn-ghost"
+                                    style="border-color:rgba(0,212,255,0.4);color:#00d4ff;font-size:.78rem;padding:.38rem .85rem;cursor:pointer;"
+                                    onclick="document.getElementById('fotoInput').click()">
+                                <i class="bi bi-camera me-1"></i> Cambiar foto
+                            </button>
+
+                            <button type="button" id="cancelarFotoBtn" class="btn-warning-ghost"
+                                    style="display:none;font-size:.78rem;padding:.38rem .85rem;cursor:pointer;"
+                                    onclick="cancelarSeleccionFoto()">
+                                <i class="bi bi-x-lg me-1"></i> Deshacer
+                            </button>
+
+                            {% if object and object.foto_url_valida %}
+                            <button type="button" id="eliminarFotoBtn" class="btn-danger-ghost"
+                                    style="font-size:.78rem;padding:.38rem .85rem;cursor:pointer;"
+                                    onclick="confirmarEliminarFoto()">
+                                <i class="bi bi-trash me-1"></i> Eliminar
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="eliminar_foto" id="eliminarFotoInput" value="0">
+                    <input type="file" name="foto" class="d-none" accept="image/png,image/jpeg,image/webp" id="fotoInput">
+                    <div class="footer-text mt-1 text-center" style="font-size:.74rem;">PNG, JPG o WEBP. Máx 5MB.</div>
                 </div>
             </div>
         </div>
@@ -79,18 +105,46 @@
 
 {% block extra_js %}
 <script>
-// Preview foto nueva
-document.getElementById('fotoInput').addEventListener('change', function(e) {
+// Preview foto nueva directamente en la tarjeta
+const fotoInput = document.getElementById('fotoInput');
+const fotoActualImg = document.getElementById('fotoActualImg');
+const fotoStatusLabel = document.getElementById('fotoStatusLabel');
+const cancelarFotoBtn = document.getElementById('cancelarFotoBtn');
+
+fotoInput.addEventListener('change', function(e) {
     const file = e.target.files[0];
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = function(ev) {
-            document.getElementById('fotoPreview').src = ev.target.result;
-            document.getElementById('previewContainer').style.display = 'block';
-        };
-        reader.readAsDataURL(file);
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Imagen demasiado grande',
+            text: 'El tamaño máximo permitido es de 5MB.',
+            background: 'rgba(12,12,12,0.98)',
+            color: '#f8f9fa',
+            confirmButtonColor: '#00d4ff',
+        });
+        fotoInput.value = '';
+        return;
     }
+
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        fotoActualImg.src = ev.target.result;
+        fotoActualImg.style.borderColor = '#00d4ff';
+        fotoStatusLabel.innerHTML = `<span style="color:#00d4ff;">Nueva foto lista para guardar:</span><br><span style="opacity:.75;">${file.name}</span>`;
+        cancelarFotoBtn.style.display = 'inline-flex';
+        document.getElementById('eliminarFotoInput').value = '0';
+    };
+    reader.readAsDataURL(file);
 });
+
+function cancelarSeleccionFoto() {
+    fotoInput.value = '';
+    fotoActualImg.src = fotoActualImg.getAttribute('data-original-src');
+    fotoStatusLabel.textContent = fotoActualImg.getAttribute('data-original-label');
+    cancelarFotoBtn.style.display = 'none';
+}
 
 // Confirmar eliminación de foto actual
 function confirmarEliminarFoto() {

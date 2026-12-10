@@ -227,21 +227,46 @@ def dashboard_acercade(request):
     obj = AcercaDe.objects.first()
 
     if request.method == 'POST':
+        import os
         # ── Eliminar foto ─────────────────────────────────────
         if request.POST.get('eliminar_foto') == '1' and obj and obj.foto:
-            import os
             try:
                 if os.path.isfile(obj.foto.path):
                     os.remove(obj.foto.path)
-            except: pass
+            except Exception:
+                pass
             obj.foto = None
             obj.save()
             messages.success(request, '✓ Foto de perfil eliminada.')
             return redirect('dashboard_acercade')
 
+        nueva_foto = request.FILES.get('foto')
+        if nueva_foto:
+            if nueva_foto.size > 5 * 1024 * 1024:
+                messages.error(request, 'La imagen supera el tamaño máximo permitido de 5MB.')
+                return redirect('dashboard_acercade')
+            ext = os.path.splitext(nueva_foto.name)[1].lower()
+            if ext not in ('.png', '.jpg', '.jpeg', '.webp'):
+                messages.error(request, 'Formato no permitido. Usa PNG, JPG o WEBP.')
+                return redirect('dashboard_acercade')
+            os.makedirs(os.path.join(settings.MEDIA_ROOT, 'perfil'), exist_ok=True)
+
+        foto_anterior = None
+        if nueva_foto and obj and obj.foto:
+            try:
+                foto_anterior = obj.foto.path
+            except Exception:
+                foto_anterior = None
+
         form = AcercaDeForm(request.POST, request.FILES, instance=obj)
         if form.is_valid():
-            form.save()
+            saved_obj = form.save()
+            if foto_anterior and saved_obj.foto:
+                try:
+                    if os.path.isfile(foto_anterior) and foto_anterior != saved_obj.foto.path:
+                        os.remove(foto_anterior)
+                except Exception:
+                    pass
             messages.success(request, '✓ Información de "Sobre mí" actualizada.')
             return redirect('dashboard_acercade')
         else:

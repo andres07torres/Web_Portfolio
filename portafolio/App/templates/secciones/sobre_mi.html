@@ -64,7 +64,7 @@
                             display: flex;
                             gap: 0.75rem;
                             width: max-content;
-                            animation: marqueeScroll 40s linear infinite;
+                            animation: marqueeScroll calc(var(--marquee-items, 10) * 3.5s) linear infinite;
                             will-change: transform;
                         }
                         .marquee-wrap:hover .marquee-track {
@@ -111,7 +111,7 @@
                         }
                     </style>
                     <div class="marquee-wrap">
-                        <div class="marquee-track">
+                        <div class="marquee-track" style="--marquee-items: {% if habilidades %}{{ habilidades|length }}{% else %}10{% endif %};">
                             {% if habilidades %}
                                 {% for habilidad in habilidades %}
                                 <div class="marquee-item">
