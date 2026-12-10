@@ -615,21 +615,25 @@ def dashboard_proyecto_ajax(request, pk=None):
         
         # Procesar tecnologias múltiples desde el JSON enviado
         tecs_json = request.POST.get('tecnologias_json')
-        if tecs_json:
-            import json
+        if tecs_json is not None:
             try:
                 tecs_data = json.loads(tecs_json)
                 habs_to_add = []
                 for t in tecs_data:
-                    # Crear la habilidad si no existe
-                    hab, created = Habilidad.objects.get_or_create(
-                        icono_class=t['class'],
-                        defaults={'nombre': t['label']}
+                    label = str(t.get('label', '')).strip()[:50]
+                    cls   = str(t.get('class', '')).strip()[:100]
+                    if not label or not cls:
+                        continue
+                    hab = (
+                        Habilidad.objects.filter(nombre__iexact=label).first()
+                        or Habilidad.objects.filter(icono_class=cls).first()
                     )
+                    if not hab:
+                        hab = Habilidad.objects.create(nombre=label, icono_class=cls)
                     habs_to_add.append(hab)
                 obj.tecnologias_iconos.set(habs_to_add)
-            except Exception as e:
-                pass # Fallo silencioso si hay error de JSON
+            except (ValueError, TypeError):
+                pass
 
         from django.urls import reverse
         tecs_ids_str = ",".join(str(t.pk) for t in obj.tecnologias_iconos.all())

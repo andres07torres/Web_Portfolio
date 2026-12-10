@@ -430,7 +430,7 @@ function renderPryMultiIcons(list) {
     if (!list.length) { g.innerHTML='<div style="text-align:center;color:rgba(255,255,255,.25);padding:1rem;font-size:.82rem;">Sin resultados</div>'; return; }
     
     g.innerHTML = list.map(i => {
-        const isSelected = prySelectedMultiIcons.some(sel => sel.class === i.class);
+        const isSelected = prySelectedMultiIcons.some(sel => sel.label === i.label);
         return `
         <div class="p-icon-item ${isSelected ? 'selected' : ''}"
              onclick="togglePryMultiIcon('${i.class}','${i.label}', this)" title="${i.label}">
@@ -451,7 +451,7 @@ function filterPryMultiCat(cat, btn) {
 }
 
 function togglePryMultiIcon(cls, label, element) {
-    const idx = prySelectedMultiIcons.findIndex(sel => sel.class === cls);
+    const idx = prySelectedMultiIcons.findIndex(sel => sel.label === label);
     if (idx >= 0) {
         prySelectedMultiIcons.splice(idx, 1);
         element.classList.remove('selected');
