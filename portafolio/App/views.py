@@ -66,13 +66,108 @@ def sitemap_xml(request):
     xml_parts.append("</urlset>")
     return HttpResponse("\n".join(xml_parts), content_type="application/xml")
 
+# ─── Clasificación de Stack Tecnológico ──────────────────────
+STACK_CATEGORIAS = [
+    {
+        'slug': 'lenguajes',
+        'titulo': 'Lenguajes',
+        'icono': 'bi bi-code-slash',
+        'nombres': {
+            'python', 'javascript', 'typescript', 'java', 'c#', 'c++', 'c',
+            'go', 'ruby', 'php', 'rust', 'kotlin', 'swift', 'html5', 'css3',
+            'scala', 'r', 'bash', 'lua',
+        },
+    },
+    {
+        'slug': 'frameworks',
+        'titulo': 'Frameworks y Librerías',
+        'icono': 'bi bi-layers',
+        'nombres': {
+            'symfony', 'django', 'fastapi', 'flask', 'react', 'vue.js',
+            'angular', 'next.js', 'node.js', 'express', 'bootstrap',
+            'tailwind', 'spring', 'laravel', 'tensorflow', 'pytorch',
+            'pandas', 'numpy', 'scipy', 'xarray', 'sqlalchemy',
+        },
+    },
+    {
+        'slug': 'bases-de-datos',
+        'titulo': 'Bases de Datos',
+        'icono': 'bi bi-database',
+        'nombres': {
+            'postgresql', 'mysql', 'mongodb', 'redis', 'sqlite', 'oracle',
+            'firebase', 'supabase',
+        },
+    },
+    {
+        'slug': 'cloud',
+        'titulo': 'Cloud / DevOps',
+        'icono': 'bi bi-cloud',
+        'nombres': {
+            'aws', 'azure', 'google cloud', 'kubernetes', 'ansible',
+            'terraform', 'heroku', 'digitalocean', 'circleci', 'render',
+            'devops', 'docker', 'nginx', 'linux',
+        },
+    },
+    {
+        'slug': 'ia',
+        'titulo': 'IA / Agentes',
+        'icono': 'bi bi-robot',
+        'nombres': {
+            'ai robot', 'ai magic', 'ai stars', 'ai chat/llm',
+            'ia processor', 'agent / fast', 'mcp network', 'ia / ml',
+        },
+    },
+    {
+        'slug': 'herramientas',
+        'titulo': 'Herramientas',
+        'icono': 'bi bi-tools',
+        'nombres': {
+            'git', 'github', 'gitlab', 'vs code', 'vim', 'figma', 'vite',
+            'jira', 'rest apis', 'n8n', 'cli',
+        },
+    },
+    {
+        'slug': 'arquitectura',
+        'titulo': 'Arquitectura y General',
+        'icono': 'bi bi-diagram-3',
+        'nombres': {
+            'seguridad', 'analytics', 'móvil', 'arquitectura', 'web',
+            'performance',
+        },
+    },
+]
+
+def agrupar_habilidades(habilidades):
+    grupos = {
+        c['slug']: {
+            'slug': c['slug'],
+            'titulo': c['titulo'],
+            'icono': c['icono'],
+            'items': [],
+        }
+        for c in STACK_CATEGORIAS
+    }
+    for h in habilidades:
+        nombre_norm = (h.nombre or '').strip().lower()
+        asignado = False
+        for c in STACK_CATEGORIAS:
+            if nombre_norm in c['nombres']:
+                grupos[c['slug']]['items'].append(h)
+                asignado = True
+                break
+        if not asignado:
+            grupos['arquitectura']['items'].append(h)
+    return [g for g in grupos.values() if g['items']]
+
 # ─── Lazy Section Load (AJAX) ────────────────────────────────
 def section_sobre_mi(request):
     acerca_de = AcercaDe.objects.first()
-    habilidades = Habilidad.objects.all().order_by('orden')
+    habilidades = list(Habilidad.objects.all().order_by('orden'))
+    habilidades_grupos = agrupar_habilidades(habilidades)
     html = render_to_string('secciones/sobre_mi.html', {
         'acerca_de': acerca_de,
         'habilidades': habilidades,
+        'habilidades_grupos': habilidades_grupos,
     }, request=request)
     return HttpResponse(html)
 

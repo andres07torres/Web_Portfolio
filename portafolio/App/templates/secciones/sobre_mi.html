@@ -40,117 +40,215 @@
                     </div>
                 </div>
             </div>
-            <div class="col-lg-5 offset-lg-1 mt-4 mt-lg-5">
-                <div class="text-center mb-4">
+            <div class="col-lg-5 offset-lg-1 mt-4 mt-lg-0">
+                <div class="text-center">
                     {% if acerca_de and acerca_de.foto_url_valida %}
                         <img src="{{ acerca_de.foto_url_valida }}" alt="Carlos Andres Torres"
                             class="img-fluid rounded-4 shadow-lg" loading="lazy" width="400" height="400"
-                            style="width: 70%; border: 1px solid rgba(255,255,255,0.1);">
+                            style="width: 72%; max-width: 320px; border: 1px solid rgba(255,255,255,0.1);">
                     {% else %}
                         <img src="{% static 'img/foto.jpg' %}" alt="Carlos Andres Torres"
                             class="img-fluid rounded-4 shadow-lg" loading="lazy" width="400" height="400"
-                            style="width: 70%; border: 1px solid rgba(255,255,255,0.1);">
+                            style="width: 72%; max-width: 320px; border: 1px solid rgba(255,255,255,0.1);">
                     {% endif %}
                 </div>
-                <div class="p-4 rounded-4 glass-card transition-up">
-                    <h5 class="text-white mb-3 fw-bold text-center">Stack Tecnológico</h5>
-                    <style>
-                        .marquee-wrap {
-                            overflow: hidden;
-                            mask-image: linear-gradient(to right, transparent 2%, black 8%, black 92%, transparent 98%);
-                            -webkit-mask-image: linear-gradient(to right, transparent 2%, black 8%, black 92%, transparent 98%);
-                        }
-                        .marquee-track {
-                            display: flex;
-                            gap: 0.75rem;
-                            width: max-content;
-                            animation: marqueeScroll calc(var(--marquee-items, 10) * 3.5s) linear infinite;
-                            will-change: transform;
-                        }
-                        .marquee-wrap:hover .marquee-track {
-                            animation-play-state: paused;
-                        }
-                        @keyframes marqueeScroll {
-                            0% { transform: translateX(0); }
-                            100% { transform: translateX(-50%); }
-                        }
-                        .marquee-item {
-                            display: flex;
-                            align-items: center;
-                            gap: 0.5rem;
-                            padding: 0.5rem 1rem;
-                            background: rgba(0, 212, 255, 0.06);
-                            border: 1px solid rgba(0, 212, 255, 0.15);
-                            border-radius: 100px;
-                            white-space: nowrap;
-                            color: var(--accent-color, #00d4ff);
-                            font-size: 0.85rem;
-                            font-weight: 500;
-                            flex-shrink: 0;
-                            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
-                        }
-                        .marquee-item i,
-                        .marquee-item [class*="devicon-"] {
-                            font-size: 1.15rem;
-                        }
-                        .marquee-item:hover {
-                            background: rgba(0, 212, 255, 0.14);
-                            border-color: rgba(0, 212, 255, 0.35);
-                            box-shadow: 0 0 16px rgba(0, 212, 255, 0.15);
-                            transform: scale(1.05);
-                        }
-                        @media (prefers-reduced-motion: reduce) {
-                            .marquee-track { animation: none; }
-                        }
-                        /* Forzar color visible en devicons sin 'colored' */
-                        .marquee-item [class*="devicon-"]:not([class*="colored"]) {
-                            filter: brightness(0) invert(0.85);
-                        }
-                        .marquee-item [class*="devicon-"] {
-                            color: rgba(255,255,255,0.85);
-                        }
-                    </style>
-                    <div class="marquee-wrap">
-                        <div class="marquee-track" style="--marquee-items: {% if habilidades %}{{ habilidades|length }}{% else %}10{% endif %};">
-                            {% if habilidades %}
-                                {% for habilidad in habilidades %}
-                                <div class="marquee-item">
-                                    <i class="{{ habilidad.icono_class }}"></i>
-                                    <span>{{ habilidad.nombre }}</span>
-                                </div>
-                                {% endfor %}
-                                {% for habilidad in habilidades %}
-                                <div class="marquee-item">
-                                    <i class="{{ habilidad.icono_class }}"></i>
-                                    <span>{{ habilidad.nombre }}</span>
-                                </div>
-                                {% endfor %}
-                            {% else %}
-                                <div class="marquee-item"><i class="bi bi-filetype-py"></i><span>Python</span></div>
-                                <div class="marquee-item"><i class="bi bi-server"></i><span>Django</span></div>
-                                <div class="marquee-item"><i class="bi bi-filetype-html"></i><span>HTML5</span></div>
-                                <div class="marquee-item"><i class="bi bi-filetype-css"></i><span>CSS3</span></div>
-                                <div class="marquee-item"><i class="bi bi-filetype-js"></i><span>JavaScript</span></div>
-                                <div class="marquee-item"><i class="bi bi-database"></i><span>PostgreSQL</span></div>
-                                <div class="marquee-item"><i class="bi bi-hdd-network"></i><span>REST APIs</span></div>
-                                <div class="marquee-item"><i class="bi bi-box-seam"></i><span>Docker</span></div>
-                                <div class="marquee-item"><i class="bi bi-bootstrap"></i><span>Bootstrap</span></div>
-                                <div class="marquee-item"><i class="bi bi-git"></i><span>Git</span></div>
-                                <!-- duplicado para loop infinito -->
-                                <div class="marquee-item"><i class="bi bi-filetype-py"></i><span>Python</span></div>
-                                <div class="marquee-item"><i class="bi bi-server"></i><span>Django</span></div>
-                                <div class="marquee-item"><i class="bi bi-filetype-html"></i><span>HTML5</span></div>
-                                <div class="marquee-item"><i class="bi bi-filetype-css"></i><span>CSS3</span></div>
-                                <div class="marquee-item"><i class="bi bi-filetype-js"></i><span>JavaScript</span></div>
-                                <div class="marquee-item"><i class="bi bi-database"></i><span>PostgreSQL</span></div>
-                                <div class="marquee-item"><i class="bi bi-hdd-network"></i><span>REST APIs</span></div>
-                                <div class="marquee-item"><i class="bi bi-box-seam"></i><span>Docker</span></div>
-                                <div class="marquee-item"><i class="bi bi-bootstrap"></i><span>Bootstrap</span></div>
-                                <div class="marquee-item"><i class="bi bi-git"></i><span>Git</span></div>
-                            {% endif %}
+            </div>
+        </div>
+
+        <div class="mt-5 pt-4">
+            <div class="mb-4">
+                <h2 class="display-5 fw-bold mb-2 responsive-title">Stack <span class="text-accent">Tecnológico</span></h2>
+                <p class="footer-text">Tecnologías, herramientas y arquitecturas que utilizo en mis proyectos.</p>
+            </div>
+
+            <div class="p-4 p-md-4 rounded-4 glass-card" id="stackTecnologicoCard">
+                <style>
+                    .stack-header {
+                        display: flex;
+                        flex-wrap: wrap;
+                        align-items: center;
+                        justify-content: flex-start;
+                        gap: 0.75rem;
+                        margin-bottom: 1.25rem;
+                    }
+                    .stack-filters {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 0.4rem;
+                    }
+                    .stack-filter-btn {
+                        background: transparent;
+                        border: 1px solid rgba(255, 255, 255, 0.12);
+                        border-radius: 100px;
+                        color: rgba(255, 255, 255, 0.65);
+                        font-size: 0.76rem;
+                        font-weight: 500;
+                        padding: 0.3rem 0.8rem;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                    }
+                    .stack-filter-btn:hover,
+                    .stack-filter-btn.active {
+                        background: rgba(0, 212, 255, 0.14);
+                        border-color: var(--accent-color, #00d4ff);
+                        color: var(--accent-color, #00d4ff);
+                    }
+                    .stack-groups-grid {
+                        display: grid;
+                        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                        gap: 1rem;
+                    }
+                    .stack-group-box {
+                        background: rgba(255, 255, 255, 0.02);
+                        border: 1px solid rgba(255, 255, 255, 0.07);
+                        border-radius: 14px;
+                        padding: 1rem 1.1rem;
+                        transition: border-color 0.25s ease, background-color 0.25s ease;
+                    }
+                    .stack-group-box:hover {
+                        border-color: rgba(0, 212, 255, 0.28);
+                        background: rgba(0, 212, 255, 0.03);
+                    }
+                    .stack-group-title {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 0.5rem;
+                        margin-bottom: 0.85rem;
+                        padding-bottom: 0.55rem;
+                        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+                    }
+                    .stack-group-title-left {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.5rem;
+                        color: #fff;
+                        font-size: 0.9rem;
+                        font-weight: 600;
+                    }
+                    .stack-group-title-left i {
+                        color: var(--accent-color, #00d4ff);
+                        font-size: 1rem;
+                    }
+                    .stack-group-count {
+                        font-size: 0.72rem;
+                        color: rgba(255, 255, 255, 0.45);
+                        background: rgba(255, 255, 255, 0.05);
+                        padding: 0.15rem 0.5rem;
+                        border-radius: 100px;
+                    }
+                    .stack-pills {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 0.45rem;
+                    }
+                    .stack-pill {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 0.42rem;
+                        padding: 0.36rem 0.78rem;
+                        background: rgba(0, 212, 255, 0.06);
+                        border: 1px solid rgba(0, 212, 255, 0.16);
+                        border-radius: 100px;
+                        color: var(--accent-color, #00d4ff);
+                        font-size: 0.8rem;
+                        font-weight: 500;
+                        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+                    }
+                    .stack-pill i,
+                    .stack-pill [class*="devicon-"] {
+                        font-size: 1rem;
+                    }
+                    .stack-pill:hover {
+                        background: rgba(0, 212, 255, 0.15);
+                        border-color: rgba(0, 212, 255, 0.4);
+                        transform: translateY(-2px);
+                    }
+                    .stack-pill [class*="devicon-"]:not([class*="colored"]) {
+                        filter: brightness(0) invert(0.85);
+                    }
+                    .stack-pill [class*="devicon-"] {
+                        color: rgba(255, 255, 255, 0.85);
+                    }
+                </style>
+
+                {% if habilidades_grupos %}
+                <div class="stack-header">
+                    <div class="stack-filters">
+                        <button type="button" class="stack-filter-btn active"
+                                onclick="(function(btn){const card=btn.closest('#stackTecnologicoCard');card.querySelectorAll('.stack-filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');card.querySelectorAll('.stack-group-box').forEach(g=>g.style.display='');})(this)">
+                            Todos
+                        </button>
+                        {% for grupo in habilidades_grupos %}
+                        <button type="button" class="stack-filter-btn"
+                                onclick="(function(btn,slug){const card=btn.closest('#stackTecnologicoCard');card.querySelectorAll('.stack-filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');card.querySelectorAll('.stack-group-box').forEach(g=>g.style.display=(g.dataset.cat===slug?'':'none'));})(this,'{{ grupo.slug }}')">
+                            {{ grupo.titulo }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if habilidades_grupos %}
+                <div class="stack-groups-grid">
+                    {% for grupo in habilidades_grupos %}
+                    <div class="stack-group-box" data-cat="{{ grupo.slug }}">
+                        <div class="stack-group-title">
+                            <span class="stack-group-title-left">
+                                <i class="{{ grupo.icono }}"></i>
+                                {{ grupo.titulo }}
+                            </span>
+                            <span class="stack-group-count">{{ grupo.items|length }}</span>
+                        </div>
+                        <div class="stack-pills">
+                            {% for habilidad in grupo.items %}
+                            <span class="stack-pill">
+                                <i class="{{ habilidad.icono_class }}"></i>
+                                <span>{{ habilidad.nombre }}</span>
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="stack-groups-grid">
+                    <div class="stack-group-box">
+                        <div class="stack-group-title">
+                            <span class="stack-group-title-left"><i class="bi bi-code-slash"></i> Lenguajes</span>
+                            <span class="stack-group-count">4</span>
+                        </div>
+                        <div class="stack-pills">
+                            <span class="stack-pill"><i class="bi bi-filetype-py"></i><span>Python</span></span>
+                            <span class="stack-pill"><i class="bi bi-filetype-js"></i><span>JavaScript</span></span>
+                            <span class="stack-pill"><i class="bi bi-filetype-html"></i><span>HTML5</span></span>
+                            <span class="stack-pill"><i class="bi bi-filetype-css"></i><span>CSS3</span></span>
+                        </div>
+                    </div>
+                    <div class="stack-group-box">
+                        <div class="stack-group-title">
+                            <span class="stack-group-title-left"><i class="bi bi-layers"></i> Frameworks y Bases de Datos</span>
+                            <span class="stack-group-count">3</span>
+                        </div>
+                        <div class="stack-pills">
+                            <span class="stack-pill"><i class="bi bi-server"></i><span>Django</span></span>
+                            <span class="stack-pill"><i class="bi bi-bootstrap"></i><span>Bootstrap</span></span>
+                            <span class="stack-pill"><i class="bi bi-database"></i><span>PostgreSQL</span></span>
+                        </div>
+                    </div>
+                    <div class="stack-group-box">
+                        <div class="stack-group-title">
+                            <span class="stack-group-title-left"><i class="bi bi-tools"></i> Herramientas y DevOps</span>
+                            <span class="stack-group-count">3</span>
+                        </div>
+                        <div class="stack-pills">
+                            <span class="stack-pill"><i class="bi bi-box-seam"></i><span>Docker</span></span>
+                            <span class="stack-pill"><i class="bi bi-git"></i><span>Git</span></span>
+                            <span class="stack-pill"><i class="bi bi-hdd-network"></i><span>REST APIs</span></span>
                         </div>
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
